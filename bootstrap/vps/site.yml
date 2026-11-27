@@ -1,9 +1,6 @@
 - name: OVHcloud Security Hardening
   import_playbook: playbooks/ovh-security.yml
 
-- name: Disable Cockpit Admin Interface
-  import_playbook: playbooks/cockpit-security.yml
-
 - name: Install Tailscale with SSH
   import_playbook: playbooks/tailscale.yml
 
@@ -12,6 +9,11 @@
 
 - name: Configure SELinux and Secure Firewall
   import_playbook: playbooks/selinux-firewall.yml
+
+# After the firewall play: it edits and reloads firewalld, which
+# selinux-firewall.yml installs and starts (not running on a fresh OVH image).
+- name: Disable Cockpit Admin Interface
+  import_playbook: playbooks/cockpit-security.yml
 
 - name: Apply common configuration
   import_playbook: playbooks/install-kubernetes.yml

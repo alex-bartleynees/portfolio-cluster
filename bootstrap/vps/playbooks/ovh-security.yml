@@ -23,11 +23,14 @@
 
     - name: Check if reboot is required after kernel update
       shell: |
+        # Reboot if the running kernel is not the newest installed one. dnf keeps
+        # old kernels installed, so checking whether the running kernel is
+        # installed is always true and misses updates; later steps then install
+        # modules (e.g. br_netfilter) for the new kernel only and modprobe fails.
+        # No apostrophes in these comments: Ansible checks quote balance here.
         RUNNING_KERNEL=$(uname -r)
-        # Rocky Linux 10+ uses kernel-core packages
-        if rpm -q "kernel-core-$RUNNING_KERNEL" &>/dev/null; then
-          echo "no_reboot"
-        elif rpm -q "kernel-$RUNNING_KERNEL" &>/dev/null; then
+        LATEST_KERNEL=$(rpm -q kernel-core --last | head -1 | awk '{print $1}' | sed 's/^kernel-core-//')
+        if [ "$RUNNING_KERNEL" = "$LATEST_KERNEL" ]; then
           echo "no_reboot"
         else
           echo "reboot_required"

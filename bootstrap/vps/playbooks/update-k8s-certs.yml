@@ -21,7 +21,7 @@
     - name: Create kubeadm config patch
       copy:
         content: |
-          apiVersion: kubeadm.k8s.io/v1beta3
+          apiVersion: kubeadm.k8s.io/v1beta4
           kind: ClusterConfiguration
           apiServer:
             certSANs:
@@ -38,11 +38,18 @@
         dest: /tmp/kubeadm-config-patch.yaml
       when: tailscale_hostname is defined
 
+    - name: Check for an existing API server certificate
+      stat:
+        path: /etc/kubernetes/pki/apiserver.crt
+      register: apiserver_cert
+
+    # Skipped when the cert is already gone (e.g. a re-run after a failed
+    # generate step), so a re-run never fails here or overwrites a good backup.
     - name: Backup existing certificates
       shell: |
         mkdir -p /etc/kubernetes/pki/backup
-        cp /etc/kubernetes/pki/apiserver.* /etc/kubernetes/pki/backup/
-      when: tailscale_hostname is defined
+        cp /etc/kubernetes/pki/apiserver.crt /etc/kubernetes/pki/apiserver.key /etc/kubernetes/pki/backup/
+      when: tailscale_hostname is defined and apiserver_cert.stat.exists
 
     - name: Delete old API server certificates
       file:

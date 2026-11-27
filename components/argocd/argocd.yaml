@@ -74,7 +74,9 @@ spec:
                 secretName: sops-age
           initContainers:
             - name: install-ksops
-              image: viaductoss/ksops:v4.5.1
+              # Keep v4.3.x: from v4.4 the image is distroless (no /bin/sh, no cp)
+              # and runs as nonroot, so this shell-based copy step can't run.
+              image: viaductoss/ksops:v4.3.2
               command: ["/bin/sh", "-c"]
               args:
                 - |
