@@ -25,6 +25,10 @@
             # NixOS host module (virtualisation.libvirtd.enable).
             libvirt
             qemu
+            # S3 tooling for backups and the SeaweedFS copy in the VPS
+            # migration runbook (aws s3 ls/cp/sync, jq for JSON output).
+            awscli2
+            jq
           ];
 
           shellHook = ''

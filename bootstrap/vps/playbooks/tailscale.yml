@@ -9,8 +9,8 @@
       yum_repository:
         name: tailscale-stable
         description: Tailscale stable
-        baseurl: https://pkgs.tailscale.com/stable/rhel/9/x86_64/
-        gpgkey: https://pkgs.tailscale.com/stable/rhel/9/repo.gpg
+        baseurl: "https://pkgs.tailscale.com/stable/rhel/{{ ansible_distribution_major_version }}/x86_64/"
+        gpgkey: "https://pkgs.tailscale.com/stable/rhel/{{ ansible_distribution_major_version }}/repo.gpg"
         gpgcheck: yes
         enabled: yes
 
@@ -31,12 +31,24 @@
       failed_when: false
       changed_when: false
 
+    - name: Stop if not on the tailnet and no auth key is set
+      fail:
+        msg: |
+          Tailscale is not connected and vault_tailscale_authkey is empty.
+          Generate an auth key in the Tailscale admin console (Settings > Keys),
+          add it with `ansible-vault edit playbooks/group_vars/all/vault.yml`, and re-run.
+          The rest of site.yml connects over Tailscale, so it can't continue without it.
+      when:
+        - tailscale_authkey == ""
+        - "'Logged out' in tailscale_status.stdout or tailscale_status.rc != 0"
+
     - name: Connect to Tailscale with SSH and DNS disabled
-      command: "tailscale up --authkey={{ tailscale_authkey }} --ssh --accept-dns=false --accept-routes=false --advertise-exit-node=false"
+      command: "tailscale up --auth-key={{ tailscale_authkey }} --ssh --accept-dns=false --accept-routes=false --advertise-exit-node=false"
       when:
         - tailscale_authkey != ""
         - "'Logged out' in tailscale_status.stdout or tailscale_status.rc != 0"
       register: tailscale_connect
+      no_log: true  # keeps the auth key out of Ansible output
 
     - name: Display connection status
       debug:
