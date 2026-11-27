@@ -5,6 +5,9 @@ metadata:
   namespace: monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "20"
+    # CRD comes from the OpenTelemetry operator in the platform layer; skip the
+    # dry-run so a fresh cluster doesn't block the whole applications layer.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   image: otel/opentelemetry-collector-contrib:0.162.0
   config:

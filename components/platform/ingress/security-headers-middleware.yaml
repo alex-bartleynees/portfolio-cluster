@@ -6,6 +6,9 @@ metadata:
   annotations:
     # Must be after Traefik (wave 0) since it installs the CRDs
     argocd.argoproj.io/sync-wave: "1"
+    # On a fresh cluster the CRD doesn't exist yet when Argo CD dry-runs the
+    # platform layer; without this the whole layer (Traefik included) fails.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   headers:
     # HSTS - Enforce HTTPS for 1 year, include subdomains
