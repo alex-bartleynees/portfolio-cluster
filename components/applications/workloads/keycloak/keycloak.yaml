@@ -56,7 +56,7 @@ spec:
     spec:
       initContainers:
         - name: init-db
-          image: postgres:15
+          image: postgres:17
           env:
             - name: PGHOST
               value: "postgres-db.database.svc.cluster.local"

@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://charts.bitnami.com/bitnami
-    targetRevision: 20.x.x
+    targetRevision: 28.3.16
     chart: redis
     helm:
       values: |

@@ -10,11 +10,11 @@ spec:
   source:
     chart: traefik
     repoURL: https://traefik.github.io/charts
-    targetRevision: 38.0.1
+    targetRevision: 43.0.0
     helm:
       values: |
         providers:
-          kubernetesIngressNginx:
+          kubernetesIngressNGINX:
             enabled: true
         # Apply security headers middleware to HTTPS entrypoint
         additionalArguments:

@@ -30,9 +30,6 @@ resources:
   - jellyfin-app.yaml
   - jellyseer-app.yaml
 
-  # Productivity
-  - obsidian-livesync.yaml
-
   # Skills
   - skillserver-app.yaml
 

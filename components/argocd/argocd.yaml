@@ -8,7 +8,7 @@ spec:
   source:
     chart: argo-cd
     repoURL: https://argoproj.github.io/argo-helm
-    targetRevision: 9.3.5
+    targetRevision: 10.20.0
     helm:
       values: |
         server:
@@ -74,7 +74,7 @@ spec:
                 secretName: sops-age
           initContainers:
             - name: install-ksops
-              image: viaductoss/ksops:v4.3.2
+              image: viaductoss/ksops:v4.5.1
               command: ["/bin/sh", "-c"]
               args:
                 - |

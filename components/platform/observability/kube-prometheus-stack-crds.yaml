@@ -8,12 +8,11 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/prometheus-operator/kube-prometheus.git
-    targetRevision: main
-    path: manifests/setup
-    directory:
-      include: "*.yaml"
-      recurse: true
+    # Keep in step with the prometheus-operator version in kube-prometheus-stack
+    # (chart 33.0.2 = operator v0.95.2, used by kube-prometheus-stack 94.1.0).
+    chart: prometheus-operator-crds
+    repoURL: https://prometheus-community.github.io/helm-charts
+    targetRevision: 33.0.2
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

@@ -10,7 +10,7 @@ spec:
   source:
     chart: openebs
     repoURL: https://openebs.github.io/openebs
-    targetRevision: 4.3.3
+    targetRevision: 4.6.2
     helm:
       values: |
         # Disable pre-upgrade hook to avoid Job validation errors

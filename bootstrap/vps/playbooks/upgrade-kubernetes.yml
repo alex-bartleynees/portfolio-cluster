@@ -3,7 +3,7 @@
   hosts: k8s_nodes
   become: true
   vars:
-    target_k8s_version: "1.36"  # Major.Minor version (e.g., "1.35", "1.36")
+    target_k8s_version: "1.37"  # Major.Minor version (e.g., "1.35", "1.36")
     backup_dir: "/var/backups/kubernetes"
     user: "{{ ansible_user }}"
 
@@ -75,7 +75,7 @@
   hosts: k8s_master
   become: true
   vars:
-    target_k8s_version: "1.36"
+    target_k8s_version: "1.37"
     backup_dir: "/var/backups/kubernetes"
 
   tasks:
@@ -250,6 +250,32 @@
     - name: Display final versions
       debug:
         msg: "{{ final_version.stdout_lines }}"
+
+    # kubeadm upgrade apply renews the client certificate in admin.conf, but the
+    # copies made by k8s-master.yml keep the old one and expire a year after
+    # kubeadm init. Refresh them so kubectl keeps working.
+    - name: Refresh kubeconfig copies from admin.conf
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "{{ item.dest }}"
+        remote_src: yes
+        mode: "0600"
+        owner: "{{ item.owner }}"
+        group: "{{ item.owner }}"
+      loop:
+        - { dest: /root/.kube/config, owner: root }
+        - { dest: "/home/{{ ansible_user }}/.kube/config", owner: "{{ ansible_user }}" }
+
+    - name: Show admin client certificate expiry
+      shell: openssl x509 -noout -enddate -in <(grep client-certificate-data /etc/kubernetes/admin.conf | awk '{print $2}' | base64 -d)
+      args:
+        executable: /bin/bash
+      register: admin_cert_expiry
+      changed_when: false
+
+    - name: Display admin client certificate expiry
+      debug:
+        msg: "kubectl client certificate {{ admin_cert_expiry.stdout }}"
 
     - name: Display success message
       debug:

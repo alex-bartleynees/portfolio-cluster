@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "20"
 spec:
-  image: otel/opentelemetry-collector-contrib:latest
+  image: otel/opentelemetry-collector-contrib:0.162.0
   config:
     receivers:
       otlp:
@@ -33,7 +33,7 @@ spec:
           enabled: true
 
       otlp/jaeger:
-        endpoint: "jaeger-collector.monitoring.svc.cluster.local:4317"
+        endpoint: "jaeger.monitoring.svc.cluster.local:4317"
         tls:
           insecure: true
 

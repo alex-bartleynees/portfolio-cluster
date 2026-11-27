@@ -69,7 +69,7 @@ kubectl port-forward svc/kube-prometheus-stack-grafana -n monitoring 3000:80
 kubectl port-forward svc/kube-prometheus-stack-prometheus -n monitoring 9090:9090
 
 # Jaeger
-kubectl port-forward svc/jaeger-query -n observability 16686:16686
+kubectl port-forward svc/jaeger -n monitoring 16686:16686
 ```
 
 ### Database Operations

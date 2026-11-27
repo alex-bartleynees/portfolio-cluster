@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/rabbitmq/cluster-operator.git
-    targetRevision: v2.19.0
+    targetRevision: v2.23.3
     path: config/installation
   destination:
     server: https://kubernetes.default.svc

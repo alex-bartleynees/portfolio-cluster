@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://seaweedfs.github.io/seaweedfs/helm
-    targetRevision: 4.26.0
+    targetRevision: 4.55.0
     chart: seaweedfs
     helm:
       values: |

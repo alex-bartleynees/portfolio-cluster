@@ -12,10 +12,10 @@
           cat <<EOF | sudo tee /etc/yum.repos.d/kubernetes.repo
           [kubernetes]
           name=Kubernetes
-          baseurl=https://pkgs.k8s.io/core:/stable:/v1.36/rpm/
+          baseurl=https://pkgs.k8s.io/core:/stable:/v1.37/rpm/
           enabled=1
           gpgcheck=1
-          gpgkey=https://pkgs.k8s.io/core:/stable:/v1.36/rpm/repodata/repomd.xml.key
+          gpgkey=https://pkgs.k8s.io/core:/stable:/v1.37/rpm/repodata/repomd.xml.key
           exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni
           EOF
 
@@ -49,7 +49,7 @@
 
     - name: Download containerd
       ansible.builtin.get_url:
-        url: https://github.com/containerd/containerd/releases/download/v2.2.0/containerd-2.2.0-linux-amd64.tar.gz
+        url: https://github.com/containerd/containerd/releases/download/v2.4.2/containerd-2.4.2-linux-amd64.tar.gz
         dest: /tmp/containerd.tar.gz
         mode: "0644"
 
@@ -61,7 +61,7 @@
 
     - name: Download containerd service file
       ansible.builtin.get_url:
-        url: https://raw.githubusercontent.com/containerd/containerd/main/containerd.service
+        url: https://raw.githubusercontent.com/containerd/containerd/v2.4.2/containerd.service
         dest: /etc/systemd/system/containerd.service
         mode: "0644"
 
@@ -73,7 +73,7 @@
 
     - name: Download and install runc
       ansible.builtin.get_url:
-        url: https://github.com/opencontainers/runc/releases/download/v1.3.3/runc.amd64
+        url: https://github.com/opencontainers/runc/releases/download/v1.5.3/runc.amd64
         dest: /usr/local/sbin/runc
         mode: "0755"
 
@@ -85,7 +85,7 @@
 
     - name: Download CNI plugins
       ansible.builtin.get_url:
-        url: https://github.com/containernetworking/plugins/releases/download/v1.8.0/cni-plugins-linux-amd64-v1.8.0.tgz
+        url: https://github.com/containernetworking/plugins/releases/download/v1.10.0/cni-plugins-linux-amd64-v1.10.0.tgz
         dest: /tmp/cni-plugins.tgz
         mode: "0644"
 

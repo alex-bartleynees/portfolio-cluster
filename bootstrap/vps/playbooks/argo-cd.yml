@@ -35,6 +35,7 @@
     - name: Install Argo CD
       command: >
         helm upgrade --install argocd argo/argo-cd
+        --version 10.20.0
         --namespace argocd
         --set server.config.url="https://argo-cd.alexbartleynees.com"
         --wait

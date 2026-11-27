@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: redis-proxy
-          image: node:20-alpine
+          image: node:24-alpine
           command:
             - sh
             - -c

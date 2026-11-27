@@ -3,9 +3,9 @@
   hosts: k8s_master
   become: true
   vars:
-    helm_version: "v3.19.2"
+    helm_version: "v4.3.2"
     helm_architecture: "linux-amd64"
-    helm_checksum: "sha256:2114c9dea2844dce6d0ee2d792a9aae846be8cf53d5b19dc2988b5a0e8fec26e"
+    helm_checksum: "sha256:d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983"
 
   tasks:
     - name: Check if Helm is installed

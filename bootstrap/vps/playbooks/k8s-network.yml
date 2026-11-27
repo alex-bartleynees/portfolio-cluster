@@ -3,7 +3,7 @@
   hosts: k8s_master
   become: true
   vars:
-    flannel_url: "https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml"
+    flannel_url: "https://github.com/flannel-io/flannel/releases/download/v0.28.11/kube-flannel.yml"
     kube_config_dir: "{{ ansible_env.HOME }}/.kube"
 
   tasks:
@@ -28,7 +28,7 @@
         url: "{{ flannel_url }}"
         dest: /tmp/kube-flannel.yml
         mode: "0644"
-        force: yes # Ensure we get the latest version
+        force: yes
 
     - name: Apply Flannel network configuration
       command: kubectl apply -f /tmp/kube-flannel.yml
