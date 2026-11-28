@@ -48,5 +48,3 @@ spec:
           protocol: TCP
         - port: 443
           protocol: TCP
-        - port: 6379
-          protocol: TCP

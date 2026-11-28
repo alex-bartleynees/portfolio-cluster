@@ -1,19 +1,35 @@
+# In-cluster TLS for Redis: self-signed, issued and renewed by cert-manager.
+# Apps connect to redis-master.redis.svc with TLS on and don't verify the
+# issuer, so no public DNS record or Let's Encrypt certificate is needed.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: redis-selfsigned
+  namespace: redis
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selfSigned: {}
+---
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: redis-tls
   namespace: redis
   annotations:
-    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   secretName: redis-tls
   issuerRef:
-    name: letsencrypt
-    kind: ClusterIssuer
+    name: redis-selfsigned
+    kind: Issuer
+  commonName: redis-master.redis.svc.cluster.local
   dnsNames:
-    - redis.alexbartleynees.com
+    - redis-master.redis.svc.cluster.local
+    - redis-master.redis.svc
+    - redis-master.redis
+    - redis-master
   usages:
     - digital signature
     - key encipherment
     - server auth
-    - client auth

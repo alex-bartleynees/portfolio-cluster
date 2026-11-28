@@ -27,6 +27,9 @@ spec:
           existingSecret: redis-auth
           existingSecretPasswordKey: REDIS_PASSWORD
 
+        # Internal only: clients connect to redis-master.redis.svc inside the
+        # cluster; external access goes through redis-proxy (redis-api).
+        # redis-tls is a self-signed cert from workloads/redis/certificate.yaml.
         tls:
           enabled: true
           authClients: false
@@ -34,7 +37,6 @@ spec:
           existingSecret: redis-tls
           certFilename: tls.crt
           certKeyFilename: tls.key
-          # Disable TLS for internal replication - only use TLS for external client connections
           replication: false
 
         master:
