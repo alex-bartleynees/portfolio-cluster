@@ -56,13 +56,15 @@ spec:
             - secretName: grafana-tls
               hosts:
               - grafana.alexbartleynees.com
+          # Grafana 13 runs migrations and its unified storage on first start;
+          # 256Mi / 200m got it killed in a restart loop (2026-11-28).
           resources:
             requests:
-              memory: 128Mi
+              memory: 256Mi
               cpu: 100m
             limits:
-              memory: 256Mi
-              cpu: 200m
+              memory: 1Gi
+              cpu: "1"
         prometheus:
           prometheusSpec:
             retention: 7d  
