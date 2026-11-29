@@ -14,11 +14,18 @@ spec:
     helm:
       values: |
         providers:
+          kubernetesGateway:
+            enabled: true
+            gatewayClass: traefik
           kubernetesIngressNGINX:
             enabled: true
         # Apply security headers middleware to HTTPS entrypoint
         additionalArguments:
           - "--entrypoints.websecure.http.middlewares=traefik-security-headers@kubernetescrd"
+        gatewayClass:
+          enabled: false
+        gateway:
+          enabled: false
   destination:
     server: https://kubernetes.default.svc
     namespace: traefik
@@ -43,8 +50,10 @@ spec:
   policyTypes:
     - Ingress
   ingress:
+    # NetworkPolicy matches the pod's container ports, not the Service's
+    # 80/443: Traefik's web/websecure entrypoints listen on 8000/8443.
     - ports:
-        - port: 80
+        - port: 8000
           protocol: TCP
-        - port: 443
+        - port: 8443
           protocol: TCP

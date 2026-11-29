@@ -1,6 +1,7 @@
 resources:
   - certs
   - ingress
+  - gateway
   - observability
   - storage
   - rabbitmq

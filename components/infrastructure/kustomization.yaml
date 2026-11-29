@@ -5,3 +5,4 @@ resources:
   # CRD providers must be installed first
   - cert-manager.yaml
   - metallb.yaml
+  - gateway-crds.yaml
