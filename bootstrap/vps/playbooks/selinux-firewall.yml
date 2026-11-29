@@ -169,14 +169,15 @@
         - "443"
       when: configure_firewall and enable_ingress_external
 
-    - name: Allow Redis TCP passthrough port
+    # Redis is internal only (reached via redis-proxy); close the old public port.
+    - name: Close public Redis port
       firewalld:
         port: "6379/tcp"
         permanent: yes
-        state: enabled
+        state: disabled
         immediate: yes
         zone: public
-      when: configure_firewall and enable_ingress_external
+      when: configure_firewall
 
     - name: Configure Tailscale zone
       firewalld:

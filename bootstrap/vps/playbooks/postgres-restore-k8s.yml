@@ -1,4 +1,14 @@
 ---
+# Restore Postgres from an S3 pg_dumpall backup.
+#
+# clean_restore (default true) makes the restore safe on a cluster where the
+# apps are already running: it pauses Argo CD, scales down everything that uses
+# Postgres, drops every non-system database, restores, checks for real errors,
+# then resumes Argo CD (which scales the apps back up from git). Without it,
+# apps that already ran their EF migrations leave half-restored databases.
+#
+#   ansible-playbook -i inventory/inventory.ini playbooks/postgres-restore-k8s.yml \
+#     --ask-vault-pass -e s3_backup_file=all_<timestamp>.sql.gz
 - name: Restore PostgreSQL from S3 Backup (Kubernetes)
   hosts: k8s_master
   become: true
@@ -7,9 +17,12 @@
   vars:
     s3_bucket: "postgres-portfolio-backup"
     s3_prefix: "postgres-backups"
-    # Set this to the specific backup file you want to restore, e.g. "all_2026-01-18T12:34:56Z.sql.gz"
-    # Or leave empty to restore the latest backup
-    s3_backup_file: ""
+    # The backup file to restore, e.g. "all_2026-01-18T12:34:56Z.sql.gz".
+    # Required: an empty value fails unless allow_latest_backup is true, because
+    # "latest" can be a dump of an empty database (e.g. a fresh cluster's own
+    # midnight backup).
+    s3_backup_file: "all_2026-11-27T22:49:05Z.sql.gz"
+    allow_latest_backup: false
     # Set this if your backups are encrypted (must match ENCRYPTION_PASSWORD from backup job)
     encryption_password: ""
     local_backup_path: "/tmp/pg_backup.sql.gz"
@@ -23,167 +36,236 @@
       aws_region: "us-east-2"
       aws_endpoint: "https://s3.us-east-2.amazonaws.com"
 
+    # Clean restore: drop all app databases and restore into an empty server.
+    clean_restore: true
+    argocd_namespace: "argocd"
+    # Namespaces whose Deployments connect to Postgres; all are scaled to 0.
+    db_consumer_namespaces:
+      - dopamine-kick
+      - dopamine-kick-app
+      - payments-gateway
+      - product-feedback
+      - coffee-journal
+      - mailmerge
+      - backup
+    # StatefulSets that connect to Postgres.
+    db_consumer_statefulsets:
+      - { namespace: keycloak, name: keycloak }
+    psql_cmd: "kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} -- psql -U postgres"
+
   tasks:
-    - name: Install required packages on host
-      dnf:
-        name:
-          - python3-boto3
-          - awscli
-        state: present
-
-    - name: Create .aws directory
-      file:
-        path: /root/.aws
-        state: directory
-        mode: "0700"
-        owner: root
-        group: root
-
-    - name: Create AWS credentials file
-      copy:
-        content: |
-          [default]
-          aws_access_key_id = {{ aws_credentials.aws_access_key }}
-          aws_secret_access_key = {{ aws_credentials.aws_secret_key }}
-          region = {{ aws_credentials.aws_region }}
-        dest: /root/.aws/credentials
-        mode: "0600"
-        owner: root
-        group: root
-      no_log: true
-
-    - name: List available backups from S3
-      command: >
-        aws s3 ls s3://{{ s3_bucket }}/{{ s3_prefix }}/
-        --endpoint-url {{ aws_credentials.aws_endpoint }}
-      register: s3_list
-      changed_when: false
-
-    - name: Display available backups
-      debug:
-        msg: "{{ s3_list.stdout_lines }}"
-
-    - name: Determine backup file to restore
-      set_fact:
-        backup_to_restore: "{{ s3_backup_file if s3_backup_file != '' else (s3_list.stdout_lines | last | regex_replace('^.* (.*)$', '\\1')) }}"
-      when: s3_list.stdout_lines | length > 0
-
-    - name: Fail if no backups found
+    - name: Require an explicit backup file
       fail:
-        msg: "No backups found in s3://{{ s3_bucket }}/{{ s3_prefix }}/"
-      when: s3_list.stdout_lines | length == 0
-
-    - name: Show which backup will be restored
-      debug:
-        msg: "Restoring backup: {{ s3_prefix }}/{{ backup_to_restore }}"
-
-    - name: Download backup from S3
-      command: >
-        aws s3 cp
-        s3://{{ s3_bucket }}/{{ s3_prefix }}/{{ backup_to_restore }}
-        {{ local_backup_path }}
-        --endpoint-url {{ aws_credentials.aws_endpoint }}
-      register: s3_download
-
-    - name: Check if backup is encrypted
-      set_fact:
-        is_encrypted: "{{ backup_to_restore.endswith('.enc') }}"
-
-    - name: Decrypt backup if encrypted
-      shell: |
-        openssl enc -aes-256-cbc -d -in {{ local_backup_path }} -out {{ local_backup_path }}.dec -k {{ encryption_password }}
-        mv {{ local_backup_path }}.dec {{ local_backup_path }}
-      when: is_encrypted and encryption_password != ""
-      no_log: true
-
-    - name: Fail if encrypted but no password provided
-      fail:
-        msg: "Backup is encrypted but no encryption_password provided"
-      when: is_encrypted and encryption_password == ""
-
-    - name: Verify PostgreSQL pod is running
-      command: kubectl get pod {{ postgres_pod }} -n {{ postgres_namespace }} -o jsonpath='{.status.phase}'
-      register: pod_status
-      failed_when: pod_status.stdout != "Running"
-      changed_when: false
-
-    - name: Copy backup file to PostgreSQL pod
-      command: kubectl cp {{ local_backup_path }} {{ postgres_namespace }}/{{ postgres_pod }}:{{ pod_backup_path }}
-      when: s3_download is succeeded
-
-    - name: Display restore warning
-      debug:
         msg: |
-          WARNING: About to restore PostgreSQL backup!
-          This will restore data from: {{ backup_to_restore }}
-          Make sure you have a current backup before proceeding.
+          s3_backup_file is empty. Pass the exact file to restore:
+            -e s3_backup_file=all_<timestamp>.sql.gz
+          (or -e allow_latest_backup=true to take the newest file in S3).
+      when: s3_backup_file == "" and not allow_latest_backup | bool
 
-    - name: Pause for confirmation
-      pause:
-        prompt: "Press Enter to continue with restore, or Ctrl+C to abort"
+    - name: Restore from S3
+      block:
+        - name: Install required packages on host
+          dnf:
+            name:
+              - python3-boto3
+              - awscli
+            state: present
 
-    - name: Restore from backup (pg_dumpall format - gzipped)
-      command: >
-        kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} --
-        bash -c "gunzip < {{ pod_backup_path }} | psql -U postgres"
-      register: restore_output
-      ignore_errors: true
+        - name: Create .aws directory
+          file:
+            path: /root/.aws
+            state: directory
+            mode: "0700"
+            owner: root
+            group: root
 
-    - name: Display restore output
-      debug:
-        var: restore_output.stdout_lines
-      when: restore_output.stdout is defined and restore_output.stdout != ""
+        - name: Create AWS credentials file
+          copy:
+            content: |
+              [default]
+              aws_access_key_id = {{ aws_credentials.aws_access_key }}
+              aws_secret_access_key = {{ aws_credentials.aws_secret_key }}
+              region = {{ aws_credentials.aws_region }}
+            dest: /root/.aws/credentials
+            mode: "0600"
+            owner: root
+            group: root
+          no_log: true
 
-    - name: Display restore errors (if any)
-      debug:
-        var: restore_output.stderr_lines
-      when: restore_output.stderr is defined and restore_output.stderr != ""
+        - name: List available backups from S3
+          command: >
+            aws s3 ls s3://{{ s3_bucket }}/{{ s3_prefix }}/
+            --endpoint-url {{ aws_credentials.aws_endpoint }}
+          register: s3_list
+          changed_when: false
 
-    - name: Check if restore succeeded
-      debug:
-        msg: "Restore completed with return code: {{ restore_output.rc }}"
+        - name: Display available backups
+          debug:
+            msg: "{{ s3_list.stdout_lines }}"
 
-    - name: Remove backup file from pod
-      command: >
-        kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} --
-        rm -f {{ pod_backup_path }}
-      ignore_errors: true
+        - name: Fail if no backups found
+          fail:
+            msg: "No backups found in s3://{{ s3_bucket }}/{{ s3_prefix }}/"
+          when: s3_list.stdout_lines | length == 0
 
-    - name: Remove local backup file
-      file:
-        path: "{{ local_backup_path }}"
-        state: absent
+        - name: Determine backup file to restore
+          set_fact:
+            backup_to_restore: "{{ s3_backup_file if s3_backup_file != '' else (s3_list.stdout_lines | last | regex_replace('^.* (.*)$', '\\1')) }}"
 
-    - name: Verify PostgreSQL is responding
-      command: >
-        kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} --
-        pg_isready -U postgres
-      register: pg_status
-      until: pg_status.rc == 0
-      retries: 10
-      delay: 3
-      changed_when: false
+        - name: Download backup from S3
+          command: >
+            aws s3 cp
+            s3://{{ s3_bucket }}/{{ s3_prefix }}/{{ backup_to_restore }}
+            {{ local_backup_path }}
+            --endpoint-url {{ aws_credentials.aws_endpoint }}
 
-    - name: List databases after restore
-      command: >
-        kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} --
-        psql -U postgres -c '\l'
-      register: db_list
-      changed_when: false
+        - name: Check if backup is encrypted
+          set_fact:
+            is_encrypted: "{{ backup_to_restore.endswith('.enc') }}"
 
-    - name: Show databases
-      debug:
-        var: db_list.stdout_lines
+        - name: Fail if encrypted but no password provided
+          fail:
+            msg: "Backup is encrypted but no encryption_password provided"
+          when: is_encrypted and encryption_password == ""
 
-    - name: Clean up AWS credentials
-      file:
-        path: /root/.aws/credentials
-        state: absent
-      no_log: true
+        - name: Decrypt backup if encrypted
+          shell: |
+            openssl enc -aes-256-cbc -d -in {{ local_backup_path }} -out {{ local_backup_path }}.dec -k {{ encryption_password }}
+            mv {{ local_backup_path }}.dec {{ local_backup_path }}
+          when: is_encrypted and encryption_password != ""
+          no_log: true
 
-    - name: Restore complete
-      debug:
-        msg: |
-          PostgreSQL restore completed!
-          Restored from: {{ s3_prefix }}/{{ backup_to_restore }}
-          Pod: {{ postgres_namespace }}/{{ postgres_pod }}
+        - name: Verify PostgreSQL pod is running
+          command: kubectl get pod {{ postgres_pod }} -n {{ postgres_namespace }} -o jsonpath='{.status.phase}'
+          register: pod_status
+          failed_when: pod_status.stdout != "Running"
+          changed_when: false
+
+        - name: Copy backup file to PostgreSQL pod
+          command: kubectl cp {{ local_backup_path }} {{ postgres_namespace }}/{{ postgres_pod }}:{{ pod_backup_path }}
+
+        - name: List current databases
+          command: "{{ psql_cmd }} -Atc \"select datname from pg_database where datname not in ('postgres','template0','template1')\""
+          register: existing_dbs
+          changed_when: false
+
+        - name: Display restore warning
+          debug:
+            msg: |
+              WARNING: About to restore {{ backup_to_restore }}
+              {% if clean_restore | bool %}
+              Clean restore: Argo CD will be paused, these will be scaled to 0:
+                namespaces: {{ db_consumer_namespaces | join(', ') }}
+                statefulsets: {{ db_consumer_statefulsets | map(attribute='name') | join(', ') }}
+              and these databases will be DROPPED:
+                {{ existing_dbs.stdout_lines | join(', ') if existing_dbs.stdout_lines else '(none)' }}
+              {% else %}
+              clean_restore is off: restoring on top of existing databases.
+              {% endif %}
+
+        - name: Pause for confirmation
+          pause:
+            prompt: "Press Enter to continue with restore, or Ctrl+C then A to abort"
+
+        - name: Prepare an empty server
+          when: clean_restore | bool
+          block:
+            - name: Pause Argo CD so it does not scale the apps back up
+              command: kubectl -n {{ argocd_namespace }} scale statefulset argocd-application-controller --replicas=0
+
+            - name: Scale down Deployments that use Postgres
+              command: kubectl -n {{ item }} scale deploy --all --replicas=0
+              loop: "{{ db_consumer_namespaces }}"
+              register: scale_deploys
+              failed_when: scale_deploys.rc != 0 and 'not found' not in scale_deploys.stderr
+
+            - name: Scale down StatefulSets that use Postgres
+              command: kubectl -n {{ item.namespace }} scale statefulset {{ item.name }} --replicas=0
+              loop: "{{ db_consumer_statefulsets }}"
+              register: scale_sts
+              failed_when: scale_sts.rc != 0 and 'not found' not in scale_sts.stderr
+
+            - name: Wait for their pods to stop
+              command: kubectl -n {{ item }} wait --for=delete pod --all --timeout=180s
+              loop: "{{ db_consumer_namespaces + (db_consumer_statefulsets | map(attribute='namespace') | list) }}"
+              changed_when: false
+              failed_when: false
+
+            - name: Drop every non-system database
+              command: "{{ psql_cmd }} -c 'DROP DATABASE \"{{ item }}\" WITH (FORCE);'"
+              loop: "{{ existing_dbs.stdout_lines }}"
+
+        - name: Restore from backup (pg_dumpall format - gzipped)
+          command: >
+            kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} --
+            bash -c "gunzip < {{ pod_backup_path }} | psql -U postgres"
+          register: restore_output
+
+        - name: Display restore errors (if any)
+          debug:
+            var: restore_output.stderr_lines
+          when: restore_output.stderr | length > 0
+
+        # psql carries on past errors and exits 0, so check stderr instead.
+        # 'role ... already exists' is expected: pg_dumpall recreates roles
+        # (including postgres) that the server already has.
+        - name: Find unexpected restore errors
+          set_fact:
+            unexpected_restore_errors: "{{ restore_output.stderr_lines | select('match', '^(ERROR|FATAL)') | reject('search', 'role .+ already exists') | list }}"
+
+        - name: Fail if the restore had real errors
+          fail:
+            msg: |
+              Restore had {{ unexpected_restore_errors | length }} unexpected error(s), first ones:
+              {{ unexpected_restore_errors[:10] | join('\n') }}
+          when: unexpected_restore_errors | length > 0
+
+        - name: Resume Argo CD (scales the apps back up from git)
+          command: kubectl -n {{ argocd_namespace }} scale statefulset argocd-application-controller --replicas=1
+          when: clean_restore | bool
+
+        - name: List databases after restore
+          command: "{{ psql_cmd }} -c '\\l+'"
+          register: db_list
+          changed_when: false
+
+        - name: Show databases
+          debug:
+            var: db_list.stdout_lines
+
+        - name: Restore complete
+          debug:
+            msg: |
+              PostgreSQL restore completed cleanly.
+              Restored from: {{ s3_prefix }}/{{ backup_to_restore }}
+              Pod: {{ postgres_namespace }}/{{ postgres_pod }}
+
+      rescue:
+        - name: Restore failed
+          fail:
+            msg: |
+              Restore failed at: {{ ansible_failed_task.name }}
+              {% if clean_restore | bool %}
+              Argo CD is left PAUSED so the apps don't start against a broken database.
+              Fix the cause and re-run this playbook (it drops and restores again), or resume Argo CD with:
+                kubectl -n {{ argocd_namespace }} scale statefulset argocd-application-controller --replicas=1
+              {% endif %}
+
+      always:
+        - name: Remove backup file from pod
+          command: >
+            kubectl exec -n {{ postgres_namespace }} {{ postgres_pod }} -c {{ postgres_container }} --
+            rm -f {{ pod_backup_path }}
+          failed_when: false
+          changed_when: false
+
+        - name: Remove local backup file
+          file:
+            path: "{{ local_backup_path }}"
+            state: absent
+
+        - name: Clean up AWS credentials
+          file:
+            path: /root/.aws/credentials
+            state: absent
+          no_log: true

@@ -1,0 +1,33 @@
+---
+- name: Configure inotify limits for Kubernetes workloads
+  hosts: k8s_nodes
+  become: true
+  vars:
+    inotify_max_user_instances: 1024
+    inotify_max_user_watches: 524288
+    inotify_sysctl_file: /etc/sysctl.d/99-inotify.conf
+
+  tasks:
+    # Default Linux fs.inotify.max_user_instances (128) is quickly exhausted on
+    # a single-node cluster running multiple .NET (FileSystemWatcher) and
+    # observability pods.
+    - name: Configure persistent inotify sysctl parameters
+      sysctl:
+        name: "{{ item.name }}"
+        value: "{{ item.value | string }}"
+        sysctl_file: "{{ inotify_sysctl_file }}"
+        sysctl_set: yes
+        reload: yes
+        state: present
+      loop:
+        - { name: 'fs.inotify.max_user_instances', value: '{{ inotify_max_user_instances }}' }
+        - { name: 'fs.inotify.max_user_watches', value: '{{ inotify_max_user_watches }}' }
+
+    - name: Verify active inotify limits
+      command: sysctl fs.inotify.max_user_instances fs.inotify.max_user_watches
+      register: inotify_status
+      changed_when: false
+
+    - name: Display active inotify limits
+      debug:
+        var: inotify_status.stdout_lines

@@ -18,6 +18,9 @@
 - name: Apply common configuration
   import_playbook: playbooks/install-kubernetes.yml
 
+- name: Configure inotify limits
+  import_playbook: playbooks/inotify-limits.yml
+
 - name: Setup Kubernetes master
   import_playbook: playbooks/k8s-master.yml
 

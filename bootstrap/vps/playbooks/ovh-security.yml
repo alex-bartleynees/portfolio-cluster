@@ -16,6 +16,14 @@
     disable_ipv6: false
 
   tasks:
+    # /boot is under 1 GiB on OVH images; the default of 3 kernels filled it to 78%.
+    - name: Keep at most 2 installed kernels
+      lineinfile:
+        path: /etc/dnf/dnf.conf
+        regexp: '^installonly_limit='
+        line: 'installonly_limit=2'
+        insertafter: '^\[main\]'
+
     - name: Update system packages
       dnf:
         name: '*'
@@ -50,6 +58,14 @@
       fail:
         msg: "Kernel was updated. Please reboot the system and re-run this playbook."
       when: reboot_check.stdout == "reboot_required"
+
+    # Runs only on the newest kernel (the check above stops otherwise); dnf never
+    # removes the running kernel.
+    - name: Remove old kernels beyond the limit
+      command: dnf remove -y --oldinstallonly --setopt installonly_limit=2 kernel
+      register: old_kernels
+      changed_when: old_kernels.rc == 0 and 'Removed' in old_kernels.stdout
+      failed_when: old_kernels.rc != 0 and 'No old installonly packages' not in (old_kernels.stdout + old_kernels.stderr)
 
     - name: Install EPEL repository
       dnf:
