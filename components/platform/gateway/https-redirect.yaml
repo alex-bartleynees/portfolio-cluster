@@ -12,6 +12,7 @@ spec:
       sectionName: web
   hostnames:
     - app.dopamine-kick.com
+    - identity.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect
