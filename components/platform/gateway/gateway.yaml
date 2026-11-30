@@ -58,3 +58,17 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: redis
+    - name: https-seaweedfs
+      port: 8443
+      protocol: HTTPS
+      hostname: cdn.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: seaweedfs-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: seaweedfs
