@@ -44,3 +44,17 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: keycloak
+    - name: https-redis-proxy
+      port: 8443
+      protocol: HTTPS
+      hostname: redis-api.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: redis-proxy-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: redis
