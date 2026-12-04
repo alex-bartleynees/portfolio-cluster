@@ -15,6 +15,7 @@ spec:
     - identity.alexbartleynees.com
     - cdn.alexbartleynees.com
     - redis-api.alexbartleynees.com
+    - photos.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect

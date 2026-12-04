@@ -72,3 +72,17 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: seaweedfs
+    - name: https-immich
+      port: 8443
+      protocol: HTTPS
+      hostname: photos.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: photos-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: photos
