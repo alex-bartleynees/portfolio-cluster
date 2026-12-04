@@ -13,12 +13,14 @@ spec:
     targetRevision: 43.0.0
     helm:
       values: |
+        ingressClass:
+          enabled: false
         providers:
+          kubernetesIngress:
+            enabled: false
           kubernetesGateway:
             enabled: true
             gatewayClass: traefik
-          kubernetesIngressNGINX:
-            enabled: true
         # Apply security headers middleware to HTTPS entrypoint
         additionalArguments:
           - "--entrypoints.websecure.http.middlewares=traefik-security-headers@kubernetescrd"

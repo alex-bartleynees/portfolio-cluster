@@ -16,7 +16,7 @@ This is a GitOps-based Kubernetes portfolio cluster that uses ArgoCD for continu
 
 ### Key Components
 - **Applications**: Portfolio site (React) and Product Feedback API (ASP.NET Core)
-- **Ingress**: NGINX with automatic TLS via cert-manager
+- **Ingress**: Traefik Gateway API with automatic TLS via cert-manager
 - **Database**: PostgreSQL with backup/restore capabilities
 - **Observability**: Prometheus, Grafana, Loki, Jaeger, OpenTelemetry
 - **Secrets**: KSOPS for encrypted secret management

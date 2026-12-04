@@ -1,6 +1,4 @@
 resources:
-  #- nginx-ingress.yaml
   - traefik-ingress.yaml
   - security-headers-middleware.yaml
   - ipaddresspool.yaml
-  - nginx-ingressclass.yaml
