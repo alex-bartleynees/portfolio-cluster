@@ -19,6 +19,7 @@ spec:
     - jelly.alexbartleynees.com
     - discover.alexbartleynees.com
     - skills.alexbartleynees.com
+    - argo-cd.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect
