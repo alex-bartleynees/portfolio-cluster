@@ -142,3 +142,17 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: argocd
+    - name: https-grafana
+      port: 8443
+      protocol: HTTPS
+      hostname: grafana.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: grafana-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring

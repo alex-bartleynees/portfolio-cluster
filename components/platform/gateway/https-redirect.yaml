@@ -20,6 +20,7 @@ spec:
     - discover.alexbartleynees.com
     - skills.alexbartleynees.com
     - argo-cd.alexbartleynees.com
+    - grafana.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect
