@@ -12,15 +12,9 @@ spec:
       helm:
         valueFiles:
           - values.yaml
-    - repoURL: registry-1.docker.io/creativefree
-      targetRevision: 0.4.0
-      chart: my-ingress-chart
-      helm:
-        valueFiles:
-          - $values/components/configs/portfolio-site-ingress-values.yaml
-    - repoURL: "https://github.com/alex-bartleynees/portfolio-cluster.git"
+    - repoURL: https://github.com/alex-bartleynees/portfolio-cluster.git
       targetRevision: HEAD
-      ref: values
+      path: components/routes/portfolio-site
   destination:
     server: https://kubernetes.default.svc
     namespace: portfolio-site

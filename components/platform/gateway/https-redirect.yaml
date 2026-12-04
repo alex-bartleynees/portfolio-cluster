@@ -21,6 +21,9 @@ spec:
     - skills.alexbartleynees.com
     - argo-cd.alexbartleynees.com
     - grafana.alexbartleynees.com
+    - alexbartleynees.com
+    - www.alexbartleynees.com
+    - product-feedback.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect

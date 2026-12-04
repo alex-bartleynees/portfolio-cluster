@@ -156,3 +156,45 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
+    - name: https-portfolio
+      port: 8443
+      protocol: HTTPS
+      hostname: alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: portfolio-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: portfolio-site
+    - name: https-portfolio-www
+      port: 8443
+      protocol: HTTPS
+      hostname: www.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: portfolio-www-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: portfolio-site
+    - name: https-product-feedback
+      port: 8443
+      protocol: HTTPS
+      hostname: product-feedback.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: product-feedback-app-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: product-feedback

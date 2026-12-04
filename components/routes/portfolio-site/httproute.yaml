@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: portfolio-site
+  namespace: portfolio-site
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - name: traefik
+      namespace: traefik
+      sectionName: https-portfolio
+    - name: traefik
+      namespace: traefik
+      sectionName: https-portfolio-www
+  hostnames:
+    - alexbartleynees.com
+    - www.alexbartleynees.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: portfolio-site-svc
+          port: 4321
