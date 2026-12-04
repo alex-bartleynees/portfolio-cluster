@@ -86,3 +86,45 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: photos
+    - name: https-jellyfin
+      port: 8443
+      protocol: HTTPS
+      hostname: jelly.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: jelly-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: jellyfin
+    - name: https-jellyseer
+      port: 8443
+      protocol: HTTPS
+      hostname: discover.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: jellyseer-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: jellyseer
+    - name: https-skillserver
+      port: 8443
+      protocol: HTTPS
+      hostname: skills.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: skillserver-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: skillserver

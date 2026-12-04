@@ -16,6 +16,9 @@ spec:
     - cdn.alexbartleynees.com
     - redis-api.alexbartleynees.com
     - photos.alexbartleynees.com
+    - jelly.alexbartleynees.com
+    - discover.alexbartleynees.com
+    - skills.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect
