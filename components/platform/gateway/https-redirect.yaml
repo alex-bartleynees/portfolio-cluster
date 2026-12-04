@@ -24,6 +24,8 @@ spec:
     - alexbartleynees.com
     - www.alexbartleynees.com
     - product-feedback.alexbartleynees.com
+    - app.coffeesjournal.com
+    - mailmerge.alexbartleynees.com
   rules:
     - filters:
         - type: RequestRedirect

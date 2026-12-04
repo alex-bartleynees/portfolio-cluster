@@ -198,3 +198,31 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: product-feedback
+    - name: https-coffee-journal
+      port: 8443
+      protocol: HTTPS
+      hostname: app.coffeesjournal.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: coffee-journal-bff-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: coffee-journal
+    - name: https-mailmerge
+      port: 8443
+      protocol: HTTPS
+      hostname: mailmerge.alexbartleynees.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: mailmerge-bff-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: mailmerge
