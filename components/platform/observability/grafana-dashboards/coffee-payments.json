@@ -1,9 +1,4 @@
 {
-  "__inputs": [
-    { "name": "DS_PROMETHEUS", "label": "Prometheus", "type": "datasource", "pluginId": "prometheus", "pluginName": "Prometheus" },
-    { "name": "DS_LOKI", "label": "Loki", "type": "datasource", "pluginId": "loki", "pluginName": "Loki" },
-    { "name": "DS_JAEGER", "label": "Jaeger", "type": "datasource", "pluginId": "jaeger", "pluginName": "Jaeger" }
-  ],
   "annotations": { "list": [] },
   "description": "Stripe, inbox, and outbox business telemetry emitted by Payments.Gateway.",
   "editable": true,
@@ -12,7 +7,7 @@
   "links": [],
   "panels": [
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ops" }, "overrides": [] },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "id": 1,
@@ -24,7 +19,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "s" }, "overrides": [] },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "id": 2,
@@ -37,7 +32,7 @@
       "type": "timeseries"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "unit": "percentunit", "min": 0, "max": 1, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.01 }, { "color": "red", "value": 0.05 }] } }, "overrides": [] },
       "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 },
       "id": 3,
@@ -49,7 +44,7 @@
       "type": "stat"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ops" }, "overrides": [] },
       "gridPos": { "h": 6, "w": 16, "x": 8, "y": 8 },
       "id": 4,
@@ -61,7 +56,7 @@
       "type": "barchart"
     },
     {
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "datasource": { "type": "loki", "uid": "loki" },
       "gridPos": { "h": 10, "w": 14, "x": 0, "y": 14 },
       "id": 5,
       "options": { "dedupStrategy": "none", "enableInfiniteScrolling": false, "enableLogDetails": true, "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": false, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
@@ -72,12 +67,12 @@
       "type": "logs"
     },
     {
-      "datasource": { "type": "jaeger", "uid": "${DS_JAEGER}" },
+      "datasource": { "type": "jaeger", "uid": "jaeger" },
       "gridPos": { "h": 10, "w": 10, "x": 14, "y": 14 },
       "id": 6,
       "options": { "showServiceName": true, "spanBar": { "type": "Tag", "tag": "payments.operation.name" } },
       "targets": [
-        { "datasource": { "type": "jaeger", "uid": "${DS_JAEGER}" }, "limit": 100, "operation": "", "query": "", "queryType": "search", "refId": "A", "service": "payments-gateway", "tags": "" }
+        { "datasource": { "type": "jaeger", "uid": "jaeger" }, "limit": 100, "operation": "", "query": "", "queryType": "search", "refId": "A", "service": "payments-gateway", "tags": "" }
       ],
       "title": "Payments traces",
       "type": "traces"

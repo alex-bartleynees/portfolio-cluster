@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    grafana_folder: "Coffee Journal"
+
+configMapGenerator:
+  - name: grafana-dashboard-coffee-platform-overview
+    files:
+      - coffee-platform-overview.json
+  - name: grafana-dashboard-coffee-payments
+    files:
+      - coffee-payments.json
