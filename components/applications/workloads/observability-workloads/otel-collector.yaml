@@ -10,6 +10,13 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   image: otel/opentelemetry-collector-contrib:0.162.0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
   config:
     receivers:
       otlp:
@@ -29,7 +36,6 @@ spec:
         timeout: 10s
 
     exporters:
-      debug: {}
       prometheusremotewrite:
         endpoint: "http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
         resource_to_telemetry_conversion:
@@ -48,17 +54,17 @@ spec:
     service:
       telemetry:
         logs:
-          level: "debug"
+          level: "info"
       pipelines:
         traces:
           receivers: [otlp]
           processors: [memory_limiter, batch]
-          exporters: [debug, otlp/jaeger]
+          exporters: [otlp/jaeger]
         metrics:
           receivers: [otlp]
           processors: [memory_limiter, batch]
           exporters: [prometheusremotewrite]
         logs:
           receivers: [otlp]
-          processors: [batch]
-          exporters: [debug, otlphttp/loki]
+          processors: [memory_limiter, batch]
+          exporters: [otlphttp/loki]

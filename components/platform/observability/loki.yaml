@@ -30,44 +30,46 @@ spec:
                   period: 24h
           storage:
             type: filesystem
-          storageConfig:
-            tsdb:
-              dir: /var/loki/tsdb
-            filesystem:
-              directory: /var/loki/chunks
-          singleBinary:
-            enabled: true
-            replicas: 1
-            persistence:
-              enabled: true
-              size: 10Gi
-              storageClassName: openebs-hostpath
-              mountPath: /var/loki
-            resources:
-              requests:
-                cpu: 100m
-                memory: 256Mi
-              limits:
-                cpu: 1
-                memory: 1Gi
-          monitoring:
-            lokiCanary:
-              enabled: false
-            selfMonitoring:
-              enabled: false
-              grafanaAgent:
-                installOperator: false
-          test:
-            enabled: false
-          ruler:
-            enabled: false
+          compactor:
+            working_directory: /var/loki/compactor
+            compaction_interval: 10m
+            retention_enabled: true
+            retention_delete_delay: 2h
+            retention_delete_worker_count: 150
+            delete_request_store: filesystem
+          limits_config:
+            retention_period: 168h
         deploymentMode: SingleBinary
         singleBinary:
           replicas: 1
+          persistence:
+            enabled: true
+            size: 10Gi
+            # Leave storageClass unset so volumeClaimTemplates stays unchanged on
+            # the existing StatefulSet (uses the cluster default openebs-hostpath).
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
           affinity:
             podAntiAffinity:
               requiredDuringSchedulingIgnoredDuringExecution: []
           topologySpreadConstraints: []
+        lokiCanary:
+          enabled: false
+        monitoring:
+          selfMonitoring:
+            enabled: false
+            grafanaAgent:
+              installOperator: false
+        sidecar:
+          rules:
+            enabled: false
+        test:
+          enabled: false
         backend:
           replicas: 0
         read:
@@ -96,8 +98,6 @@ spec:
           enabled: false
         resultsCache:
           enabled: false
-        query_schedule:
-          max_outstanding_requests_per_tenant: 2048
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
