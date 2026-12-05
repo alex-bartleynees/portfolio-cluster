@@ -15,7 +15,7 @@
         mode: "0755"
 
     - name: Check current Kubernetes version
-      command: kubectl version --short --client
+      command: kubectl version --client
       register: current_version
       changed_when: false
       failed_when: false
@@ -77,6 +77,7 @@
   vars:
     target_k8s_version: "1.37"
     backup_dir: "/var/backups/kubernetes"
+    skip_etcd_backup: false
 
   tasks:
     - name: Get full semantic version from kubeadm
@@ -93,16 +94,16 @@
         msg: "Will upgrade to Kubernetes v{{ full_k8s_version }}"
 
     - name: Check current cluster version
-      shell: kubectl version --short 2>/dev/null | grep 'Server Version' | awk '{print $3}' || echo "unknown"
+      shell: kubectl version 2>/dev/null | awk '/^Server Version:/ {print $3}'
       environment:
         KUBECONFIG: /etc/kubernetes/admin.conf
       register: current_cluster_version
       changed_when: false
-      failed_when: false
+      failed_when: current_cluster_version.stdout | trim == ""
 
     - name: Set skip upgrade flag if already at target version
       set_fact:
-        skip_upgrade: "{{ current_cluster_version.stdout | regex_replace('^v', '') == full_k8s_version }}"
+        skip_upgrade: "{{ (current_cluster_version.stdout | trim | regex_replace('^v', '')) == full_k8s_version }}"
 
     - name: Display upgrade status
       debug:
@@ -127,22 +128,49 @@
         mode: '0644'
       when: not kubelet_flags_file.stat.exists or (kubelet_flags_content.content | b64decode | length == 0)
 
+    - name: Verify etcdctl is installed before backing up etcd
+      command: which etcdctl
+      register: etcdctl_check
+      changed_when: false
+      failed_when: false
+      when: not skip_upgrade and not (skip_etcd_backup | bool)
+
+    - name: Fail if etcdctl is missing
+      fail:
+        msg: >
+          etcdctl is not installed, so etcd cannot be backed up before upgrading.
+          Install etcdctl or explicitly override with -e skip_etcd_backup=true.
+      when: not skip_upgrade and not (skip_etcd_backup | bool) and etcdctl_check.rc != 0
+
+    - name: Set etcd snapshot path
+      set_fact:
+        etcd_snapshot_path: "{{ backup_dir }}/etcd-snapshot-{{ ansible_date_time.date }}-{{ ansible_date_time.hour }}{{ ansible_date_time.minute }}{{ ansible_date_time.second }}.db"
+      when: not skip_upgrade and not (skip_etcd_backup | bool)
+
     - name: Create etcd snapshot backup
-      shell: |
-        ETCDCTL_API=3 etcdctl snapshot save {{ backup_dir }}/etcd-snapshot-$(date +%Y%m%d-%H%M%S).db \
-          --endpoints=https://127.0.0.1:2379 \
-          --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-          --cert=/etc/kubernetes/pki/etcd/server.crt \
-          --key=/etc/kubernetes/pki/etcd/server.key
+      command: >
+        etcdctl snapshot save {{ etcd_snapshot_path }}
+        --endpoints=https://127.0.0.1:2379
+        --cacert=/etc/kubernetes/pki/etcd/ca.crt
+        --cert=/etc/kubernetes/pki/etcd/server.crt
+        --key=/etc/kubernetes/pki/etcd/server.key
+      environment:
+        ETCDCTL_API: "3"
       register: etcd_backup
       changed_when: etcd_backup.rc == 0
+      when: not skip_upgrade and not (skip_etcd_backup | bool)
+
+    - name: Verify etcd snapshot integrity
+      command: etcdutl snapshot status {{ etcd_snapshot_path }} --write-out=table
+      register: etcd_snapshot_verify
+      changed_when: false
       failed_when: false
-      when: not skip_upgrade
+      when: not skip_upgrade and not (skip_etcd_backup | bool)
 
     - name: Display etcd backup status
       debug:
-        msg: "{{ 'ETCD backup created successfully' if etcd_backup.rc == 0 else 'Warning: ETCD backup failed - continuing anyway' }}"
-      when: not skip_upgrade
+        msg: "ETCD backup saved to {{ etcd_snapshot_path }}"
+      when: not skip_upgrade and not (skip_etcd_backup | bool)
 
     - name: Run kubeadm upgrade plan
       command: kubeadm upgrade plan

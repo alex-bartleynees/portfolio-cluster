@@ -21,7 +21,7 @@
     # Required: an empty value fails unless allow_latest_backup is true, because
     # "latest" can be a dump of an empty database (e.g. a fresh cluster's own
     # midnight backup).
-    s3_backup_file: "all_2026-11-27T22:49:05Z.sql.gz"
+    s3_backup_file: ""
     allow_latest_backup: false
     # Set this if your backups are encrypted (must match ENCRYPTION_PASSWORD from backup job)
     encryption_password: ""

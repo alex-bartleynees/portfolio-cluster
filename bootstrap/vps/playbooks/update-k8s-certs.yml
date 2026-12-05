@@ -29,6 +29,7 @@
             - "{{ ansible_hostname }}"
             - "{{ ansible_fqdn }}"
             - "{{ tailscale_hostname }}"
+            - "{{ tailscale_ip }}"
             - "localhost"
             - "127.0.0.1"
             - "kubernetes"

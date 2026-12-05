@@ -132,16 +132,7 @@
 
     - name: Allow Flannel VXLAN
       firewalld:
-        port: "4789/udp"
-        permanent: yes
-        state: enabled
-        immediate: yes
-        zone: trusted
-      when: configure_firewall
-
-    - name: Allow Calico BGP between nodes
-      firewalld:
-        port: "179/tcp"
+        port: "8472/udp"
         permanent: yes
         state: enabled
         immediate: yes
