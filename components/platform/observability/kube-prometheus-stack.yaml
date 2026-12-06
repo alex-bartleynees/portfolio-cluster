@@ -15,13 +15,30 @@ spec:
     helm:
       values: |
         crds:
-          enabled: false  
+          enabled: false
+        # kubeadm binds control-plane and kube-proxy metrics to 127.0.0.1 by
+        # default; disable unreachable scrapers so they don't fire false alerts.
+        kubeControllerManager:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
         grafana:
+          # Avoid two pods mounting the same RWO SQLite PVC during rollouts.
+          deploymentStrategy:
+            type: Recreate
           sidecar:
             dashboards:
               folderAnnotation: grafana_folder
               provider:
                 foldersFromFilesStructure: true
+          # Replace any pre-existing auto-UID Loki row before provisioning uid: loki.
+          deleteDatasources:
+            - name: Loki
+              orgId: 1
           additionalDataSources:
             - name: Loki
               type: loki
