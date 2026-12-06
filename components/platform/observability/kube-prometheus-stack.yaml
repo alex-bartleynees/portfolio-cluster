@@ -65,19 +65,16 @@ spec:
             size: 10Gi
             storageClassName: openebs-hostpath
           ingress:
-            enabled: false
-          # HTTPRoute on the shared traefik Gateway (listener https-grafana)
+            enabled: true
+            ingressClassName: tailscale
+            hosts:
+              - grafana
+            tls:
+              - hosts:
+                  - grafana
           route:
             main:
-              enabled: true
-              annotations:
-                argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
-              hostnames:
-                - grafana.alexbartleynees.com
-              parentRefs:
-                - name: traefik
-                  namespace: traefik
-                  sectionName: https-grafana
+              enabled: false
           # Grafana 13 runs migrations and its unified storage on first start;
           # 256Mi / 200m got it killed in a restart loop (2026-11-28).
           resources:

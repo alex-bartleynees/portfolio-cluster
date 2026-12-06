@@ -128,34 +128,6 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: skillserver
-    - name: https-argocd
-      port: 8443
-      protocol: HTTPS
-      hostname: argo-cd.alexbartleynees.com
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - name: argocd-tls
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              kubernetes.io/metadata.name: argocd
-    - name: https-grafana
-      port: 8443
-      protocol: HTTPS
-      hostname: grafana.alexbartleynees.com
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - name: grafana-tls
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
     - name: https-portfolio
       port: 8443
       protocol: HTTPS
