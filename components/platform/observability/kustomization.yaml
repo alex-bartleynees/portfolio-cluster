@@ -1,6 +1,8 @@
 resources:
   - kube-prometheus-stack-crds.yaml
   - kube-prometheus-stack.yaml
+  - alertmanager-discord.yaml
+  - cluster-alerts.yaml
   - grafana-dashboards
   - loki.yaml
   - jaeger.yaml

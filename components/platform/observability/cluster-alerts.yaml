@@ -1,0 +1,64 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cluster-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: portfolio-cluster.rules
+      rules:
+        - alert: NodeRootDiskLow
+          expr: |
+            (
+              node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+              / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+            ) < 0.15
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Root filesystem (OpenEBS hostpath) below 15% free"
+            description: "Only {{ $value | humanizePercentage }} free space remains on / (hosts /var/openebs/local)."
+
+        - alert: NodeBootDiskLow
+          expr: |
+            (
+              node_filesystem_avail_bytes{mountpoint="/boot"}
+              / node_filesystem_size_bytes{mountpoint="/boot"}
+            ) < 0.15
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "/boot filesystem below 15% free"
+            description: "Only {{ $value | humanizePercentage }} free space remains on /boot. Clean up old kernels before the next update."
+
+        - alert: ContainerOOMKilled
+          expr: |
+            (
+              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+            )
+            and on(namespace, pod, container)
+            (
+              increase(kube_pod_container_status_restarts_total[10m]) > 0
+            )
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Container {{ $labels.container }} was OOMKilled"
+            description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} was killed for exceeding its memory limit."
+
+        - alert: PostgresDown
+          expr: kube_statefulset_status_replicas_ready{namespace="database"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "PostgreSQL has zero ready replicas"
+            description: "StatefulSet {{ $labels.statefulset }} in namespace database has had 0 ready replicas for 2 minutes."

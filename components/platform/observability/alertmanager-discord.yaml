@@ -1,0 +1,38 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: discord-alerts
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  route:
+    receiver: discord
+    groupBy:
+      - alertname
+      - namespace
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 12h
+    # Route warning/critical alerts to Discord; Watchdog and info alerts fall
+    # through to the default "null" receiver.
+    matchers:
+      - name: severity
+        matchType: "=~"
+        value: "warning|critical"
+  receivers:
+    - name: discord
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: webhook-url
+          sendResolved: true
+          username: "Portfolio Cluster"
+          title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}{{ if .CommonLabels.namespace }} ({{ .CommonLabels.namespace }}){{ end }}'
+          message: |-
+            {{ range .Alerts -}}
+            **{{ .Labels.severity | default "unknown" | toUpper }}** — {{ .Annotations.summary | default .Labels.alertname }}
+            {{ if .Annotations.description }}{{ .Annotations.description }}{{ end }}
+            {{ if .Labels.pod }}Pod: `{{ .Labels.namespace }}/{{ .Labels.pod }}`{{ end }}
+            {{ end }}
