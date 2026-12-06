@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kustomize-and-charts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.32.0
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Validate Kustomize overlays
+        run: |
+          set -euo pipefail
+          for dir in \
+            components/argocd \
+            components/infrastructure \
+            components/platform \
+            components/applications \
+            environments/dev \
+            components/applications/workloads/* \
+            components/applications/external-services/*
+          do
+            if [ -f "$dir/kustomization.yaml" ]; then
+              echo "Building $dir..."
+              kubectl kustomize "$dir" > /dev/null
+            fi
+          done
+
+      - name: Lint and template local Helm charts
+        run: |
+          set -euo pipefail
+          helm lint root-app
+          helm template root-app root-app > /dev/null
+          helm lint bootstrap/argocd/argocd-root
+          helm template argocd-root bootstrap/argocd/argocd-root > /dev/null
+
+      - name: Validate Grafana dashboard JSONs
+        run: |
+          python3 - <<'EOF'
+          import glob, json, sys
+          for path in sorted(glob.glob("components/platform/observability/grafana-dashboards/*.json")):
+              raw = open(path).read()
+              json.loads(raw)
+              if "${DS_" in raw:
+                  print(f"Unresolved datasource placeholder in {path}", file=sys.stderr)
+                  sys.exit(1)
+              print(f"OK {path}")
+          EOF
+
+  helm-applications:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Render all Helm-backed Argo CD Applications
+        run: python3 scripts/validate-helm-apps.py
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ansible
+        run: pip install --quiet ansible-core pyyaml
+
+      - name: Syntax-check Ansible playbooks
+        working-directory: bootstrap/vps
+        run: |
+          set -euo pipefail
+          for pb in playbooks/*.yml playbooks/*.yaml; do
+            if grep -q "vault" "$pb" && grep -q "vars_files" "$pb"; then
+              echo "YAML-checking vault-backed playbook $pb..."
+              python3 -c "import yaml; yaml.safe_load(open('$pb'))"
+            else
+              echo "Syntax-checking $pb..."
+              ansible-playbook --syntax-check -i inventory/inventory.ini "$pb"
+            fi
+          done

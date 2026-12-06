@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits"
+  ],
+  "timezone": "Pacific/Auckland",
+  "schedule": [
+    "before 10am on Sunday"
+  ],
+  "prConcurrentLimit": 5,
+  "argocd": {
+    "managerFilePatterns": [
+      "/^components/.+\\.ya?ml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^components/.+\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Keep ksops on v4.3.x until repo-server migrates away from shell initContainer",
+      "matchPackageNames": ["viaductoss/ksops"],
+      "allowedVersions": "<4.4.0"
+    },
+    {
+      "description": "Free Bitnami Secure images publish only :latest",
+      "matchPackagePatterns": ["^bitnamisecure/"],
+      "enabled": false
+    },
+    {
+      "description": "Keep kube-prometheus-stack and prometheus-operator-crds in one PR",
+      "matchPackageNames": [
+        "kube-prometheus-stack",
+        "prometheus-operator-crds"
+      ],
+      "groupName": "kube-prometheus-stack"
+    },
+    {
+      "description": "Group minor and patch Helm chart updates",
+      "matchDatasources": ["helm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "helm minor/patch updates"
+    }
+  ]
+}
