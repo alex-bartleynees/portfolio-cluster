@@ -99,3 +99,40 @@ spec:
           annotations:
             summary: "PostgreSQL S3 backup is stale or suspended"
             description: "CronJob backup/postgresql-backup has not succeeded in the last 26 hours or is suspended."
+
+        - alert: SeaweedFSBackupFailed
+          expr: |
+            max(
+              kube_job_created{namespace="backup",job_name=~"seaweedfs-backup-.*"}
+              and on(job_name)
+              (kube_job_status_failed{namespace="backup",job_name=~"seaweedfs-backup-.*"} > 0)
+            )
+            >
+            (
+              max(kube_cronjob_status_last_successful_time{namespace="backup",cronjob="seaweedfs-backup"})
+              or vector(0)
+            )
+          for: 0m
+          labels:
+            severity: critical
+            namespace: backup
+          annotations:
+            summary: "SeaweedFS S3 backup job failed"
+            description: "The latest seaweedfs-backup CronJob run in namespace backup failed. Check logs with: kubectl -n backup logs -l app=seaweedfs-backup"
+
+        - alert: SeaweedFSBackupStale
+          expr: |
+            (
+              time() - kube_cronjob_status_last_successful_time{namespace="backup",cronjob="seaweedfs-backup"} > 93600
+            )
+            or
+            (
+              kube_cronjob_spec_suspend{namespace="backup",cronjob="seaweedfs-backup"} == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+            namespace: backup
+          annotations:
+            summary: "SeaweedFS S3 backup is stale or suspended"
+            description: "CronJob backup/seaweedfs-backup has not succeeded in the last 26 hours or is suspended."

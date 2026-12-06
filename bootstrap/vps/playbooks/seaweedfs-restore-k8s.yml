@@ -1,0 +1,176 @@
+---
+# Usage:
+#   ansible-playbook -i inventory/inventory.ini playbooks/seaweedfs-restore-k8s.yml
+#   ansible-playbook -i inventory/inventory.ini playbooks/seaweedfs-restore-k8s.yml -e bucket=user-profile-images
+#   ansible-playbook -i inventory/inventory.ini playbooks/seaweedfs-restore-k8s.yml -e dry_run=true
+- name: Restore SeaweedFS from S3 Backup (Kubernetes)
+  hosts: k8s_master
+  become: true
+  vars:
+    backup_namespace: "backup"
+    seaweedfs_namespace: "seaweedfs"
+    rclone_image: "rclone/rclone:1.69.1"
+    s3_bucket: "postgres-portfolio-backup"
+    s3_prefix: "seaweedfs-backups"
+    aws_region: "us-east-2"
+    aws_endpoint: "https://s3.us-east-2.amazonaws.com"
+    seaweedfs_endpoint: "http://seaweedfs-s3.seaweedfs.svc.cluster.local:8333"
+    bucket: ""
+    dry_run: false
+    restore_timeout: 3600
+
+  tasks:
+    - name: Set restore job facts
+      set_fact:
+        restore_job_name: "seaweedfs-restore-{{ ansible_date_time.epoch }}"
+        src_path: "aws:{{ s3_bucket }}/{{ s3_prefix }}{{ '/' + bucket if bucket != '' else '' }}"
+        dst_path: "seaweedfs:{{ bucket }}"
+        rclone_flags: "{{ '--dry-run --stats-one-line --stats 30s -v' if (dry_run | bool) else '--stats-one-line --stats 30s -v' }}"
+
+    - name: Verify SeaweedFS pods are running
+      command: kubectl -n {{ seaweedfs_namespace }} get pods -o jsonpath='{.items[*].status.phase}'
+      register: seaweedfs_phases
+      changed_when: false
+      failed_when: "'Running' not in seaweedfs_phases.stdout"
+
+    - name: Verify required secrets exist in backup namespace
+      command: kubectl -n {{ backup_namespace }} get secret {{ item }}
+      loop:
+        - postgres-backup-credentials
+        - seaweedfs-s3-config
+      changed_when: false
+
+    - name: Confirm restore parameters
+      pause:
+        prompt: >-
+          Restore SeaweedFS from {{ src_path }} to {{ dst_path }}
+          (dry_run={{ dry_run | bool }}). Press Enter to continue or Ctrl+C then A to abort
+
+    - name: Run ephemeral restore Job
+      block:
+        - name: Create Kubernetes restore Job
+          command: kubectl apply -f -
+          args:
+            stdin: |
+              apiVersion: batch/v1
+              kind: Job
+              metadata:
+                name: {{ restore_job_name }}
+                namespace: {{ backup_namespace }}
+              spec:
+                backoffLimit: 0
+                activeDeadlineSeconds: {{ restore_timeout }}
+                template:
+                  metadata:
+                    labels:
+                      app: seaweedfs-restore
+                  spec:
+                    restartPolicy: Never
+                    automountServiceAccountToken: false
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 1000
+                      runAsGroup: 1000
+                      seccompProfile:
+                        type: RuntimeDefault
+                    containers:
+                      - name: rclone
+                        image: {{ rclone_image }}
+                        imagePullPolicy: IfNotPresent
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities:
+                            drop:
+                              - ALL
+                        command: ["/bin/sh", "-c"]
+                        args:
+                          - |
+                            set -eu
+                            CFG=/etc/seaweedfs/seaweedfs_s3_config
+                            export RCLONE_CONFIG_SEAWEEDFS_ACCESS_KEY_ID="$(sed -n 's/.*"accessKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CFG" | head -n1)"
+                            export RCLONE_CONFIG_SEAWEEDFS_SECRET_ACCESS_KEY="$(sed -n 's/.*"secretKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CFG" | head -n1)"
+                            test -n "$RCLONE_CONFIG_SEAWEEDFS_ACCESS_KEY_ID"
+                            test -n "$RCLONE_CONFIG_SEAWEEDFS_SECRET_ACCESS_KEY"
+                            exec rclone copy --config /dev/null "{{ src_path }}" "{{ dst_path }}" {{ rclone_flags }}
+                        env:
+                          - name: RCLONE_CONFIG_SEAWEEDFS_TYPE
+                            value: s3
+                          - name: RCLONE_CONFIG_SEAWEEDFS_PROVIDER
+                            value: Other
+                          - name: RCLONE_CONFIG_SEAWEEDFS_ENDPOINT
+                            value: "{{ seaweedfs_endpoint }}"
+                          - name: RCLONE_CONFIG_SEAWEEDFS_FORCE_PATH_STYLE
+                            value: "true"
+                          - name: RCLONE_CONFIG_SEAWEEDFS_REGION
+                            value: us-east-1
+                          - name: RCLONE_CONFIG_AWS_TYPE
+                            value: s3
+                          - name: RCLONE_CONFIG_AWS_PROVIDER
+                            value: AWS
+                          - name: RCLONE_CONFIG_AWS_REGION
+                            value: "{{ aws_region }}"
+                          - name: RCLONE_CONFIG_AWS_ENDPOINT
+                            value: "{{ aws_endpoint }}"
+                          - name: RCLONE_CONFIG_AWS_ACCESS_KEY_ID
+                            valueFrom:
+                              secretKeyRef:
+                                name: postgres-backup-credentials
+                                key: S3_ACCESS_KEY_ID
+                          - name: RCLONE_CONFIG_AWS_SECRET_ACCESS_KEY
+                            valueFrom:
+                              secretKeyRef:
+                                name: postgres-backup-credentials
+                                key: S3_SECRET_ACCESS_KEY
+                        volumeMounts:
+                          - name: seaweedfs-s3-config
+                            mountPath: /etc/seaweedfs
+                            readOnly: true
+                        resources:
+                          requests:
+                            cpu: 50m
+                            memory: 64Mi
+                          limits:
+                            memory: 256Mi
+                    volumes:
+                      - name: seaweedfs-s3-config
+                        secret:
+                          secretName: seaweedfs-s3-config
+
+        - name: Wait for restore Job to complete
+          shell: |
+            while true; do
+              SUCCEEDED=$(kubectl -n {{ backup_namespace }} get job {{ restore_job_name }} -o jsonpath='{.status.succeeded}')
+              FAILED=$(kubectl -n {{ backup_namespace }} get job {{ restore_job_name }} -o jsonpath='{.status.failed}')
+              if [ "${SUCCEEDED:-0}" -ge 1 ]; then
+                exit 0
+              fi
+              if [ "${FAILED:-0}" -ge 1 ]; then
+                exit 1
+              fi
+              sleep 5
+            done
+          register: job_wait
+          failed_when: false
+          changed_when: false
+
+        - name: Fetch restore Job logs
+          command: kubectl -n {{ backup_namespace }} logs job/{{ restore_job_name }}
+          register: job_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Display restore Job logs
+          debug:
+            var: job_logs.stdout_lines
+
+        - name: Fail if restore Job failed
+          fail:
+            msg: "SeaweedFS restore Job {{ restore_job_name }} failed."
+          when: job_wait.rc != 0
+
+      always:
+        - name: Delete ephemeral restore Job
+          command: kubectl -n {{ backup_namespace }} delete job {{ restore_job_name }} --ignore-not-found
+          changed_when: false
+          failed_when: false

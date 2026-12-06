@@ -1,0 +1,96 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: seaweedfs-backup
+  namespace: backup
+spec:
+  schedule: "30 0 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 3600
+  suspend: false
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: seaweedfs-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: rclone
+              image: rclone/rclone:1.69.1
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  CFG=/etc/seaweedfs/seaweedfs_s3_config
+                  export RCLONE_CONFIG_SEAWEEDFS_ACCESS_KEY_ID="$(sed -n 's/.*"accessKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CFG" | head -n1)"
+                  export RCLONE_CONFIG_SEAWEEDFS_SECRET_ACCESS_KEY="$(sed -n 's/.*"secretKey"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CFG" | head -n1)"
+                  test -n "$RCLONE_CONFIG_SEAWEEDFS_ACCESS_KEY_ID"
+                  test -n "$RCLONE_CONFIG_SEAWEEDFS_SECRET_ACCESS_KEY"
+                  exec rclone copy --config /dev/null seaweedfs: "aws:${S3_BUCKET}/${S3_PREFIX}" --stats-one-line --stats 30s
+              env:
+                - name: RCLONE_CONFIG_SEAWEEDFS_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_SEAWEEDFS_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_SEAWEEDFS_ENDPOINT
+                  value: "http://seaweedfs-s3.seaweedfs.svc.cluster.local:8333"
+                - name: RCLONE_CONFIG_SEAWEEDFS_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_SEAWEEDFS_REGION
+                  value: us-east-1
+                - name: RCLONE_CONFIG_AWS_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_AWS_PROVIDER
+                  value: AWS
+                - name: RCLONE_CONFIG_AWS_REGION
+                  value: us-east-2
+                - name: RCLONE_CONFIG_AWS_ENDPOINT
+                  value: "https://s3.us-east-2.amazonaws.com"
+                - name: RCLONE_CONFIG_AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-backup-credentials
+                      key: S3_ACCESS_KEY_ID
+                - name: RCLONE_CONFIG_AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-backup-credentials
+                      key: S3_SECRET_ACCESS_KEY
+                - name: S3_BUCKET
+                  value: "postgres-portfolio-backup"
+                - name: S3_PREFIX
+                  value: "seaweedfs-backups"
+              volumeMounts:
+                - name: seaweedfs-s3-config
+                  mountPath: /etc/seaweedfs
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: seaweedfs-s3-config
+              secret:
+                secretName: seaweedfs-s3-config
