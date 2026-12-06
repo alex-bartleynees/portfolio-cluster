@@ -9,12 +9,23 @@ generatorOptions:
     grafana_dashboard: "1"
   annotations:
     argocd.argoproj.io/sync-wave: "2"
-    grafana_folder: "Coffee Journal"
 
 configMapGenerator:
   - name: grafana-dashboard-coffee-platform-overview
     files:
       - coffee-platform-overview.json
+    options:
+      annotations:
+        grafana_folder: "Coffee Journal"
   - name: grafana-dashboard-coffee-payments
     files:
       - coffee-payments.json
+    options:
+      annotations:
+        grafana_folder: "Coffee Journal"
+  - name: grafana-dashboard-portfolio-page-views
+    files:
+      - portfolio-page-views.json
+    options:
+      annotations:
+        grafana_folder: "Portfolio"
