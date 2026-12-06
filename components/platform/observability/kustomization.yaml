@@ -3,6 +3,7 @@ resources:
   - kube-prometheus-stack.yaml
   - alertmanager-discord.yaml
   - cluster-alerts.yaml
+  - tailscale-ingresses.yaml
   - grafana-dashboards
   - loki.yaml
   - jaeger.yaml

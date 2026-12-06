@@ -28,6 +28,9 @@ spec:
           enabled: false
         gateway:
           enabled: false
+        ingressRoute:
+          dashboard:
+            enabled: true
   destination:
     server: https://kubernetes.default.svc
     namespace: traefik

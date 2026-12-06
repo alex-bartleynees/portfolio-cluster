@@ -1,4 +1,5 @@
 resources:
   - traefik-ingress.yaml
+  - traefik-dashboard-tailscale.yaml
   - security-headers-middleware.yaml
   - ipaddresspool.yaml
