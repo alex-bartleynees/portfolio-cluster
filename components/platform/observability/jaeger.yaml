@@ -17,12 +17,34 @@ spec:
         # Chart 4.x runs Jaeger v2: a single all-in-one Deployment and one
         # Service named "jaeger" (query UI 16686, OTLP 4317/4318).
         jaeger:
+          # Badger LSM compactions can stall 1s probes and saturate 1 vCPU;
+          # give probes 5s timeout and omit the CPU limit so compactions don't
+          # trip liveness restarts.
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /status
+              port: 13133
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            successThreshold: 1
+            timeoutSeconds: 5
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /status
+              port: 13133
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
           resources:
             limits:
-              cpu: 1000m
-              memory: 1Gi
+              memory: 1536Mi
             requests:
-              cpu: 500m
+              cpu: 250m
               memory: 512Mi
           extraVolumes:
             - name: badger-data

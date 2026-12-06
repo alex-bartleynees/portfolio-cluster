@@ -32,7 +32,7 @@ spec:
           title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}{{ if .CommonLabels.namespace }} ({{ .CommonLabels.namespace }}){{ end }}'
           message: |-
             {{ range .Alerts -}}
-            **{{ .Labels.severity | default "unknown" | toUpper }}** — {{ .Annotations.summary | default .Labels.alertname }}
+            **{{ if .Labels.severity }}{{ .Labels.severity | toUpper }}{{ else }}ALERT{{ end }}** — {{ if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Labels.alertname }}{{ end }}
             {{ if .Annotations.description }}{{ .Annotations.description }}{{ end }}
             {{ if .Labels.pod }}Pod: `{{ .Labels.namespace }}/{{ .Labels.pod }}`{{ end }}
             {{ end }}
