@@ -138,7 +138,9 @@ spec:
             - name: KC_HOSTNAME_STRICT
               value: "true"
             - name: KC_HOSTNAME
-              value: "identity.alexbartleynees.com"
+              value: "https://identity.alexbartleynees.com"
+            - name: KC_HOSTNAME_ADMIN
+              value: "https://keycloak-admin.tail8ca202.ts.net"
             - name: KC_HEALTH_ENABLED
               value: "true"
             - name: "KC_CACHE"

@@ -16,7 +16,16 @@ spec:
     - matches:
         - path:
             type: PathPrefix
-            value: /
+            value: /realms
+        - path:
+            type: PathPrefix
+            value: /resources
+        - path:
+            type: PathPrefix
+            value: /js
+        - path:
+            type: Exact
+            value: /robots.txt
       backendRefs:
         - name: keycloak
           port: 8080
