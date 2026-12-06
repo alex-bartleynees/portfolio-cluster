@@ -12,9 +12,6 @@ spec:
       helm:
         valueFiles:
           - values.yaml
-    - repoURL: https://github.com/alex-bartleynees/portfolio-cluster.git
-      targetRevision: HEAD
-      path: components/routes/product-feedback-app
   destination:
     server: https://kubernetes.default.svc
     namespace: product-feedback
