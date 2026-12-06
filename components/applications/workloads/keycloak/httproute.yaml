@@ -16,7 +16,10 @@ spec:
     - matches:
         - path:
             type: PathPrefix
-            value: /realms
+            value: /realms/production
+        - path:
+            type: PathPrefix
+            value: /realms/development
         - path:
             type: PathPrefix
             value: /resources
