@@ -9,6 +9,9 @@
     "before 10am on Sunday"
   ],
   "prConcurrentLimit": 5,
+  "reviewers": [
+    "alex-bartleynees"
+  ],
   "argocd": {
     "managerFilePatterns": [
       "/^components/.+\\.ya?ml$/"
@@ -26,8 +29,13 @@
       "allowedVersions": "<4.4.0"
     },
     {
+      "description": "Keep Keycloak init-db postgres client on major 17 to match database server",
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "<18.0.0"
+    },
+    {
       "description": "Free Bitnami Secure images publish only :latest",
-      "matchPackagePatterns": ["^bitnamisecure/"],
+      "matchPackageNames": ["/^bitnamisecure\\//"],
       "enabled": false
     },
     {
