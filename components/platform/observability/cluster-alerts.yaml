@@ -62,3 +62,40 @@ spec:
           annotations:
             summary: "PostgreSQL has zero ready replicas"
             description: "StatefulSet {{ $labels.statefulset }} in namespace database has had 0 ready replicas for 2 minutes."
+
+        - alert: PostgresBackupFailed
+          expr: |
+            max(
+              kube_job_created{namespace="backup",job_name=~"postgresql-backup-.*"}
+              and on(job_name)
+              (kube_job_status_failed{namespace="backup",job_name=~"postgresql-backup-.*"} > 0)
+            )
+            >
+            (
+              max(kube_cronjob_status_last_successful_time{namespace="backup",cronjob="postgresql-backup"})
+              or vector(0)
+            )
+          for: 0m
+          labels:
+            severity: critical
+            namespace: backup
+          annotations:
+            summary: "PostgreSQL S3 backup job failed"
+            description: "The latest postgresql-backup CronJob run in namespace backup failed. Check logs with: kubectl -n backup logs -l app=postgresql-backup"
+
+        - alert: PostgresBackupStale
+          expr: |
+            (
+              time() - kube_cronjob_status_last_successful_time{namespace="backup",cronjob="postgresql-backup"} > 93600
+            )
+            or
+            (
+              kube_cronjob_spec_suspend{namespace="backup",cronjob="postgresql-backup"} == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+            namespace: backup
+          annotations:
+            summary: "PostgreSQL S3 backup is stale or suspended"
+            description: "CronJob backup/postgresql-backup has not succeeded in the last 26 hours or is suspended."

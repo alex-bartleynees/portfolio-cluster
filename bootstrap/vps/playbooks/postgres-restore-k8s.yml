@@ -47,7 +47,6 @@
       - product-feedback
       - coffee-journal
       - mailmerge
-      - backup
     # StatefulSets that connect to Postgres.
     db_consumer_statefulsets:
       - { namespace: keycloak, name: keycloak }
@@ -184,6 +183,11 @@
               loop: "{{ db_consumer_statefulsets }}"
               register: scale_sts
               failed_when: scale_sts.rc != 0 and 'not found' not in scale_sts.stderr
+
+            - name: Suspend PostgreSQL backup CronJob
+              command: kubectl -n backup patch cronjob postgresql-backup -p '{"spec":{"suspend":true}}'
+              register: suspend_backup
+              failed_when: suspend_backup.rc != 0 and 'NotFound' not in suspend_backup.stderr
 
             - name: Wait for their pods to stop
               command: kubectl -n {{ item }} wait --for=delete pod --all --timeout=180s

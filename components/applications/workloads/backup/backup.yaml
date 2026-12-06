@@ -3,60 +3,71 @@ kind: Namespace
 metadata:
   name: backup
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: batch/v1
+kind: CronJob
 metadata:
   name: postgresql-backup
   namespace: backup
 spec:
-  selector:
-    matchLabels:
-      app: postgresql
-  strategy:
-    type: Recreate
-  template:
-    metadata:
-      labels:
-        app: postgresql
+  schedule: "0 0 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 3600
+  suspend: false
+  jobTemplate:
     spec:
-      containers:
-        - name: postgresql
-          image: creativefree/postgresql-backup-s3
-          imagePullPolicy: Always
-          env:
-            - name: POSTGRES_DATABASE
-              value: all
-            - name: POSTGRES_HOST
-              value: "postgres-db.database.svc.cluster.local"
-            - name: POSTGRES_PORT
-              value: "5432"
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-backup-credentials
-                  key: POSTGRES_PASSWORD
-            - name: POSTGRES_USER
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-backup-credentials
-                  key: POSTGRES_USER
-            - name: S3_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-backup-credentials
-                  key: S3_ACCESS_KEY_ID
-            - name: S3_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-backup-credentials
-                  key: S3_SECRET_ACCESS_KEY
-            - name: S3_BUCKET
-              value: "postgres-portfolio-backup"
-            - name: S3_ENDPOINT
-              value: "https://s3.us-east-2.amazonaws.com"
-            - name: S3_PREFIX
-              value: "postgres-backups"
-            - name: SCHEDULE
-              value: "0 0 * * *"
-            - name: DELETE_OLDER_THAN
-              value: "7 days ago"
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: postgresql-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: postgresql
+              image: creativefree/postgresql-backup-s3@sha256:5ae1c5172504e54cdaf3f335eeb0123381aac4e7735544fe0f27a19b28a457cf
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: POSTGRES_DATABASE
+                  value: all
+                - name: POSTGRES_HOST
+                  value: "postgres-db.database.svc.cluster.local"
+                - name: POSTGRES_PORT
+                  value: "5432"
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-backup-credentials
+                      key: POSTGRES_PASSWORD
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-backup-credentials
+                      key: POSTGRES_USER
+                - name: S3_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-backup-credentials
+                      key: S3_ACCESS_KEY_ID
+                - name: S3_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-backup-credentials
+                      key: S3_SECRET_ACCESS_KEY
+                - name: S3_BUCKET
+                  value: "postgres-portfolio-backup"
+                - name: S3_ENDPOINT
+                  value: "https://s3.us-east-2.amazonaws.com"
+                - name: S3_PREFIX
+                  value: "postgres-backups"
+                - name: DELETE_OLDER_THAN
+                  value: "7 days ago"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
