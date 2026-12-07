@@ -88,6 +88,17 @@
         zone: public
       when: configure_firewall and block_external_ssh
 
+    # Rocky Linux opens port 22 via the ssh service in the default public zone,
+    # so removing 22/tcp alone leaves external SSH open.
+    - name: Remove SSH service from public firewalld zone (Tailscale SSH only)
+      firewalld:
+        service: ssh
+        permanent: yes
+        state: disabled
+        immediate: yes
+        zone: public
+      when: configure_firewall and block_external_ssh
+
     - name: Allow Tailscale interface
       firewalld:
         interface: tailscale0

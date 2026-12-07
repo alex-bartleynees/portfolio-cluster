@@ -83,11 +83,15 @@
           until: dns_test.rc == 0
           changed_when: false
 
-    - name: Disable standard SSH daemon (optional security hardening)
+    - name: Disable and mask standard SSH daemon (optional security hardening)
       systemd:
-        name: sshd
+        name: "{{ item }}"
         enabled: false
         state: stopped
+        masked: true
+      loop:
+        - sshd.service
+        - sshd.socket
       when: disable_standard_ssh | default(false)
       ignore_errors: true
 

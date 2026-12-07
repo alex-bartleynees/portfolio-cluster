@@ -125,11 +125,17 @@
       when: ssh_allowed_users | length > 0 and not disable_standard_ssh
       notify: restart sshd
 
-    - name: Disable SSH daemon (using Tailscale SSH only)
+    # Mask both units: cloud-init.service has Wants=sshd.service, so merely
+    # disabling sshd allows cloud-init to start it again on every reboot.
+    - name: Disable and mask SSH daemon (using Tailscale SSH only)
       systemd:
-        name: sshd
+        name: "{{ item }}"
         state: stopped
         enabled: false
+        masked: true
+      loop:
+        - sshd.service
+        - sshd.socket
       when: disable_standard_ssh
 
     - name: Configure fail2ban for SSH (if keeping standard SSH)
