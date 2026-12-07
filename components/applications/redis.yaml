@@ -49,10 +49,9 @@ spec:
               cpu: 100m
             limits:
               memory: 512Mi
-              cpu: 500m
           customLivenessProbe:
             initialDelaySeconds: 30
-            periodSeconds: 10
+            periodSeconds: 20
             timeoutSeconds: 5
             successThreshold: 1
             failureThreshold: 5
@@ -63,7 +62,7 @@ spec:
                 - redis-cli --tls --insecure -a $(cat $REDIS_PASSWORD_FILE) ping | grep PONG
           customReadinessProbe:
             initialDelaySeconds: 10
-            periodSeconds: 5
+            periodSeconds: 15
             timeoutSeconds: 5
             successThreshold: 1
             failureThreshold: 5
@@ -84,10 +83,9 @@ spec:
               cpu: 100m
             limits:
               memory: 512Mi
-              cpu: 500m
           customLivenessProbe:
             initialDelaySeconds: 30
-            periodSeconds: 10
+            periodSeconds: 20
             timeoutSeconds: 5
             successThreshold: 1
             failureThreshold: 5
@@ -98,7 +96,7 @@ spec:
                 - redis-cli --tls --insecure -a $(cat $REDIS_PASSWORD_FILE) ping | grep PONG
           customReadinessProbe:
             initialDelaySeconds: 10
-            periodSeconds: 5
+            periodSeconds: 15
             timeoutSeconds: 5
             successThreshold: 1
             failureThreshold: 5
