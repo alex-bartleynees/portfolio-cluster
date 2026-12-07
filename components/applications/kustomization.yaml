@@ -20,6 +20,7 @@ resources:
 
   # Database and cache
   - database.yaml
+  - workloads/database
   - backup-app.yaml
 
   # Identity and authentication
