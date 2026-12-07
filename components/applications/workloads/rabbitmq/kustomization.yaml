@@ -1,3 +1,4 @@
 resources:
   - definitions.yaml
   - definition.yaml
+  - tailscale-ingress.yaml
