@@ -39,18 +39,18 @@
       "enabled": false
     },
     {
+      "description": "Group minor and patch Helm chart updates",
+      "matchDatasources": ["helm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "helm minor/patch updates"
+    },
+    {
       "description": "Keep kube-prometheus-stack and prometheus-operator-crds in one PR",
       "matchPackageNames": [
         "kube-prometheus-stack",
         "prometheus-operator-crds"
       ],
       "groupName": "kube-prometheus-stack"
-    },
-    {
-      "description": "Group minor and patch Helm chart updates",
-      "matchDatasources": ["helm"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "helm minor/patch updates"
     }
   ]
 }
