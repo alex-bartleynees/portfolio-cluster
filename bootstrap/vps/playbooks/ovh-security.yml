@@ -13,7 +13,8 @@
     
     # Network security
     enable_syn_cookies: true
-    disable_ipv6: false
+    # registry.k8s.io returns 403 to this host over IPv6
+    disable_ipv6: true
 
   tasks:
     # /boot is under 1 GiB on OVH images; the default of 3 kernels filled it to 78%.
@@ -198,6 +199,17 @@
         - { name: 'kernel.dmesg_restrict', value: '1' }
         - { name: 'kernel.kptr_restrict', value: '2' }
         - { name: 'kernel.yama.ptrace_scope', value: '1' }
+
+    - name: Disable IPv6 on the public interface
+      sysctl:
+        name: "net.ipv6.conf.{{ ansible_default_ipv6.interface }}.disable_ipv6"
+        value: '1'
+        sysctl_file: /etc/sysctl.d/99-disable-public-ipv6.conf
+        sysctl_set: yes
+        state: present
+      when:
+        - disable_ipv6
+        - ansible_default_ipv6.interface is defined
 
     - name: Configure dnf-automatic
       lineinfile:
