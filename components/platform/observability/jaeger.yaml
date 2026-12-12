@@ -11,7 +11,7 @@ spec:
   source:
     chart: jaeger
     repoURL: https://jaegertracing.github.io/helm-charts
-    targetRevision: 4.20.1
+    targetRevision: 4.21.0
     helm:
       values: |
         # Chart 4.x runs Jaeger v2: a single all-in-one Deployment and one
