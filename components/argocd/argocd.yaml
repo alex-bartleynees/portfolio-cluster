@@ -76,7 +76,7 @@ spec:
             - name: install-ksops
               # Keep v4.3.x: from v4.4 the image is distroless (no /bin/sh, no cp)
               # and runs as nonroot, so this shell-based copy step can't run.
-              image: viaductoss/ksops:v4.3.2
+              image: viaductoss/ksops:v4.3.3
               command: ["/bin/sh", "-c"]
               args:
                 - |
